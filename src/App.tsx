@@ -35,8 +35,7 @@ export default function App(){
   const target=plannerTotal
   setStore(current=>{
    const generated=current.tasks.filter(t=>t.plannerGenerated)
-   const retained=generated.filter(t=>(t.plannerIndex||0)<=target)
-   const existing=new Set(retained.map(t=>t.plannerIndex))
+   const existing=new Set(generated.map(t=>t.plannerIndex))
    const additions:Task[]=Array.from({length:target},(_,i)=>i+1).filter(index=>!existing.has(index)).map(index=>{
     const dayIndex=Math.min(plannerDays-1,Math.floor((index-1)*plannerDays/Math.max(1,target)))
     const dueDate=new Date()
@@ -44,8 +43,8 @@ export default function App(){
     dueDate.setDate(dueDate.getDate()+dayIndex)
     return {id:uid(),name:'Конспект '+index,subject:'',pages:2,due:iso(dueDate),note:'',done:false,plannerGenerated:true,plannerIndex:index}
    })
-   if(additions.length===0&&retained.length===generated.length)return current
-   return {...current,tasks:[...current.tasks.filter(t=>!t.plannerGenerated),...retained,...additions]}
+   if(additions.length===0)return current
+   return {...current,tasks:[...current.tasks,...additions]}
   })
  },[plannerCount,plannerTotal,plannerDays])
  useEffect(()=>{if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})},[])
