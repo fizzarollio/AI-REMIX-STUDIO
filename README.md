@@ -1,26 +1,19 @@
-# AI REMIX STUDIO
+# DEBT ZERO
 
-AI-powered remix creation studio.
+Личный PWA-планировщик учебных задолженностей.
 
-## Stack
-- React + TypeScript + Vite
-- Responsive mobile-first interface
-- Audio file upload and local preview
-- Remix direction controls and four result slots
+## Возможности
+- Добавление конспектов и других заданий по предметам.
+- Учёт количества страниц и статуса выполнения.
+- Дедлайн и обратный отсчёт.
+- Распределение оставшихся заданий по дням до срока.
+- Статистика выполненного и сохранение данных на устройстве.
+- Установка на экран «Домой» iPhone и базовая офлайн-работа.
 
-## Development
-```bash
-npm install
-npm run dev
-```
+## Запуск
+Это статическое PWA-приложение. Откройте сайт по HTTPS и используйте «Поделиться» → «На экран Домой» в Safari на iPhone.
 
-## Current status
-The first frontend prototype is in place. Upload and local audio preview work in the browser. The remix-generation action is currently a UI demonstration; a real AI audio-processing backend, job queue, storage, and WAV/MP3 export pipeline still need to be connected.
+Данные первой версии хранятся локально в браузере на этом устройстве. Очистка данных Safari может удалить их — используйте экспорт резервной копии в настройках приложения.
 
-## Product decisions
-- Mobile-first PWA
-- Black, violet, and silver visual identity
-- Full source-vocal duration
-- Four remix directions: two core genre versions and two experimental versions
-- User-adjustable vocal processing, tempo, and transformation intensity
-- Final export formats: WAV and MP3
+## Технологии
+HTML, CSS, JavaScript, Web App Manifest, Service Worker.
