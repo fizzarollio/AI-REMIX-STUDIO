@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Activity, CalendarDays, Check, ChevronRight, CircleCheck, Download, FileUp, Plus, Settings2, Sparkles, Trash2, X } from 'lucide-react'
 
-type Task = { id:string; name:string; subject:string; pages:number; due:string; note:string; done:boolean }
+type Task = { id:string; name:string; subject:string; pages:number; due:string; note:string; done:boolean; plannerGenerated?:boolean; plannerIndex?:number }
 type Store = { tasks:Task[]; deadline:string }
 const KEY='debt-zero-v1'
 const DEFAULT_DEADLINE='2026-12-13'
@@ -30,6 +30,24 @@ export default function App(){
  const plannerDaily=Array.from({length:plannerDays},(_,i)=>plannerBase+(i<plannerExtra?1:0))
  useEffect(()=>{localStorage.setItem(KEY,JSON.stringify(store))},[store])
  useEffect(()=>{localStorage.setItem('debt-zero-planner-count',plannerCount)},[plannerCount])
+ useEffect(()=>{
+  if(!plannerCount.trim())return
+  const target=plannerTotal
+  setStore(current=>{
+   const generated=current.tasks.filter(t=>t.plannerGenerated)
+   const retained=generated.filter(t=>(t.plannerIndex||0)<=target)
+   const existing=new Set(retained.map(t=>t.plannerIndex))
+   const additions:Task[]=Array.from({length:target},(_,i)=>i+1).filter(index=>!existing.has(index)).map(index=>{
+    const dayIndex=Math.min(plannerDays-1,Math.floor((index-1)*plannerDays/Math.max(1,target)))
+    const dueDate=new Date()
+    dueDate.setHours(0,0,0,0)
+    dueDate.setDate(dueDate.getDate()+dayIndex)
+    return {id:uid(),name:'Конспект '+index,subject:'',pages:2,due:iso(dueDate),note:'',done:false,plannerGenerated:true,plannerIndex:index}
+   })
+   if(additions.length===0&&retained.length===generated.length)return current
+   return {...current,tasks:[...current.tasks.filter(t=>!t.plannerGenerated),...retained,...additions]}
+  })
+ },[plannerCount,plannerTotal,plannerDays])
  useEffect(()=>{if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})},[])
  const done=store.tasks.filter(t=>t.done),left=store.tasks.filter(t=>!t.done),pages=store.tasks.reduce((n,t)=>n+(Number(t.pages)||0),0),pct=store.tasks.length?Math.round(done.length/store.tasks.length*100):0
  const subjects=useMemo(()=>{const map=new Map<string,{total:number,done:number}>();store.tasks.forEach(t=>{const key=t.subject.trim()||'Без предмета',v=map.get(key)||{total:0,done:0};v.total++;if(t.done)v.done++;map.set(key,v)});return [...map.entries()]},[store.tasks])
@@ -38,7 +56,7 @@ export default function App(){
  const countdown=dayDiff(store.deadline,iso(new Date()))
  const openNew=()=>{setEditing(null);setForm({name:'',subject:'',pages:2,due:'',note:''});setModal(true)}
  const openEdit=(t:Task)=>{setEditing(t);setForm({name:t.name,subject:t.subject,pages:t.pages,due:t.due,note:t.note});setModal(true)}
- const saveTask=()=>{if(!form.name.trim())return;const item:Task={...form,id:editing?.id||uid(),name:form.name.trim(),subject:form.subject.trim(),pages:Math.max(0,Number(form.pages)||0),due:form.due,note:form.note,done:editing?.done||false};setStore(s=>({...s,tasks:editing?s.tasks.map(t=>t.id===editing.id?item:t):[...s.tasks,item]}));setModal(false)}
+ const saveTask=()=>{if(!form.name.trim())return;const item:Task={...form,id:editing?.id||uid(),name:form.name.trim(),subject:form.subject.trim(),pages:Math.max(0,Number(form.pages)||0),due:form.due,note:form.note,done:editing?.done||false,plannerGenerated:editing?.plannerGenerated,plannerIndex:editing?.plannerIndex};setStore(s=>({...s,tasks:editing?s.tasks.map(t=>t.id===editing.id?item:t):[...s.tasks,item]}));setModal(false)}
  const toggle=(id:string)=>setStore(s=>({...s,tasks:s.tasks.map(t=>t.id===id?{...t,done:!t.done}:t)}))
  const remove=()=>{if(editing&&confirm('Удалить это задание?')){setStore(s=>({...s,tasks:s.tasks.filter(t=>t.id!==editing.id)}));setModal(false)}}
  const exportData=()=>{const blob=new Blob([JSON.stringify(store,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='debt-zero-backup.json';a.click();URL.revokeObjectURL(url)}
