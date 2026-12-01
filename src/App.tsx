@@ -18,7 +18,7 @@ export default function App(){
  const [editing,setEditing]=useState<Task|null>(null),[modal,setModal]=useState(false),[settings,setSettings]=useState(false)
  const [form,setForm]=useState({name:'',subject:'',pages:2,due:'',note:''})
  const [deadlineDraft,setDeadlineDraft]=useState(store.deadline)
- const [plannerCount,setPlannerCount]=useState('')
+ const [plannerCount,setPlannerCount]=useState(()=>localStorage.getItem('debt-zero-planner-count')||'')
  const [assistantInput,setAssistantInput]=useState('')
  const [assistantMessages,setAssistantMessages]=useState<{role:'bot'|'user';text:string}[]>([{role:'bot',text:'Привет! Я твой помощник DEBT ZERO. Скажи, сколько конспектов осталось, сколько времени есть или что сейчас мешает начать — помогу рассчитать спокойный план.'}])
  const todayISO=iso(new Date())
@@ -28,6 +28,7 @@ export default function App(){
  const plannerExtra=plannerTotal%plannerDays
  const plannerDaily=Array.from({length:plannerDays},(_,i)=>plannerBase+(i<plannerExtra?1:0))
  useEffect(()=>{localStorage.setItem(KEY,JSON.stringify(store))},[store])
+ useEffect(()=>{localStorage.setItem('debt-zero-planner-count',plannerCount)},[plannerCount])
  useEffect(()=>{if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})},[])
  const done=store.tasks.filter(t=>t.done),left=store.tasks.filter(t=>!t.done),pages=store.tasks.reduce((n,t)=>n+(Number(t.pages)||0),0),pct=store.tasks.length?Math.round(done.length/store.tasks.length*100):0
  const subjects=useMemo(()=>{const map=new Map<string,{total:number,done:number}>();store.tasks.forEach(t=>{const key=t.subject.trim()||'Без предмета',v=map.get(key)||{total:0,done:0};v.total++;if(t.done)v.done++;map.set(key,v)});return [...map.entries()]},[store.tasks])
