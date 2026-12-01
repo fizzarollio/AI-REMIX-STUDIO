@@ -1,99 +1,51 @@
-import { useRef, useState } from 'react'
-import { AudioLines, Check, ChevronDown, Download, FileAudio, Headphones, Music2, Play, Plus, SlidersHorizontal, Sparkles, Upload, WandSparkles, X } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { Activity, CalendarDays, Check, ChevronRight, CircleCheck, Download, FileUp, Plus, Settings2, Sparkles, Trash2, X } from 'lucide-react'
 
-type Remix = { id: number; title: string; style: string; detail: string; color: string }
+type Task = { id:string; name:string; subject:string; pages:number; due:string; note:string; done:boolean }
+type Store = { tasks:Task[]; deadline:string }
+const KEY='debt-zero-v1'
+const DEFAULT_DEADLINE='2026-12-13'
+const empty:Store={tasks:[],deadline:DEFAULT_DEADLINE}
+const read=():Store=>{try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&Array.isArray(v.tasks))return {tasks:v.tasks,deadline:v.deadline||DEFAULT_DEADLINE}}catch{}return empty}
+const fmt=(s:string,opts:Intl.DateTimeFormatOptions={day:'numeric',month:'long'})=>{if(!s)return 'Без срока';const [y,m,d]=s.split('-').map(Number);return new Intl.DateTimeFormat('ru-RU',opts).format(new Date(y,m-1,d))}
+const iso=(d:Date)=>{const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');return y+'-'+m+'-'+day}
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36)
+const safeDate=(s:string)=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)}
+const dayDiff=(a:string,b:string)=>Math.ceil((safeDate(a).getTime()-safeDate(b).getTime())/86400000)
 
-const presets = [
-  { name: 'PHONK', desc: 'Тяжёлый бас и резкий ритм', tag: 'Энергичный' },
-  { name: 'DRILL', desc: 'Холодные 808 и плотные ударные', tag: 'Тёмный' },
-  { name: 'HOUSE', desc: 'Танцевальный грув и атмосфера', tag: 'Клубный' },
-  { name: 'TRAP', desc: 'Современный бит и широкие синты', tag: 'Мощный' },
-  { name: 'DNB', desc: 'Быстрый брейкбит и бас', tag: 'Эксперимент' },
-  { name: 'AMBIENT', desc: 'Воздушные текстуры и пространство', tag: 'Атмосферный' },
-]
-
-export default function App() {
-  const inputRef = useRef<HTMLInputElement>(null)
-  const [file, setFile] = useState<File | null>(null)
-  const [url, setUrl] = useState('')
-  const [genre, setGenre] = useState('PHONK')
-  const [vocal, setVocal] = useState('Сохранить оригинал')
-  const [intensity, setIntensity] = useState(65)
-  const [bpm, setBpm] = useState('AI определит автоматически')
-  const [created, setCreated] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [playing, setPlaying] = useState(false)
-
-  const chooseFile = (selected?: File) => {
-    if (!selected) return
-    if (!selected.type.startsWith('audio/')) {
-      alert('Пожалуйста, выбери аудиофайл.')
-      return
-    }
-    if (url) URL.revokeObjectURL(url)
-    setFile(selected)
-    setUrl(URL.createObjectURL(selected))
-    setCreated(false)
-  }
-
-  const createRemixes = () => {
-    if (!file) return
-    setBusy(true)
-    setCreated(false)
-    // Frontend prototype: connect the real audio-generation API in the next stage.
-    window.setTimeout(() => { setBusy(false); setCreated(true) }, 1400)
-  }
-
-  const variants: Remix[] = [
-    { id: 1, title: 'MAIN VERSION', style: genre, detail: 'Основная версия в выбранном жанре', color: 'violet' },
-    { id: 2, title: 'DARK FLIP', style: 'DARK ' + genre, detail: 'Более тёмная и плотная интерпретация', color: 'silver' },
-    { id: 3, title: 'FUTURE EXPERIMENT', style: 'FUTURE', detail: 'Неожиданная экспериментальная версия', color: 'pink' },
-    { id: 4, title: 'AFTERHOURS', style: 'AFTERHOURS', detail: 'Атмосферная ночная версия', color: 'blue' },
-  ]
-
-  return (
-    <main className="shell">
-      <header className="topbar">
-        <a className="brand" href="#"><span className="brand-mark"><AudioLines size={21}/></span><span>AI REMIX <b>STUDIO</b></span></a>
-        <div className="top-right"><span className="status-dot"/> STUDIO MODE <span className="version">BETA 0.1</span></div>
-      </header>
-
-      <section className="hero">
-        <div className="eyebrow"><span/> YOUR VOICE. REIMAGINED.</div>
-        <h1>ПЕРЕСОЗДАЙ<br/><em>ЗВУЧАНИЕ.</em></h1>
-        <p>Загрузи вокал. Выбери настроение. Позволь AI представить его совершенно по-новому.</p>
-        <div className="hero-line"><span>01 / SOURCE</span><i/><span>02 / DIRECTION</span><i/><span>03 / REMIX</span></div>
-      </section>
-
-      <section className="workspace">
-        <div className="section-heading"><div><span className="number">01</span><div><h2>ИСХОДНЫЙ ВОКАЛ</h2><p>Загрузи акапеллу, с которой будем работать</p></div></div><span className="required">REQUIRED</span></div>
-        <input ref={inputRef} type="file" accept="audio/*" hidden onChange={e => chooseFile(e.target.files?.[0])}/>
-        {!file ? <button className="dropzone" onClick={() => inputRef.current?.click()} onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); chooseFile(e.dataTransfer.files[0]) }}>
-          <span className="upload-icon"><Upload size={23}/></span><strong>Перетащи аудиофайл сюда</strong><span>или <u>выбери файл на устройстве</u></span><small>MP3 · WAV · M4A · FLAC · до 100 МБ</small>
-        </button> : <div className="file-card"><div className="file-icon"><FileAudio/></div><div className="file-info"><b>{file.name}</b><span>{(file.size / 1024 / 1024).toFixed(2)} MB · Исходный вокал</span></div><button className="icon-btn" onClick={() => { setFile(null); URL.revokeObjectURL(url); setUrl(''); setCreated(false) }} aria-label="Удалить файл"><X size={18}/></button></div>}
-        {file && <div className="audio-preview"><button className="play-btn" onClick={() => { const audio = document.getElementById('source-audio') as HTMLAudioElement; if (playing) audio.pause(); else void audio.play(); setPlaying(!playing) }}><Play size={16} fill="currentColor"/></button><div className="waveform">{Array.from({length:54}, (_,i) => <i key={i} style={{height: (12 + Math.abs(Math.sin(i*2.13)*37 + Math.cos(i*.47)*20))+'px'}}/>)}</div><span>PREVIEW</span><audio id="source-audio" src={url} onEnded={() => setPlaying(false)} onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)}/></div>}
-
-        <div className="section-heading second"><div><span className="number">02</span><div><h2>НАПРАВЛЕНИЕ ЗВУКА</h2><p>AI подготовит четыре разные интерпретации</p></div></div><span className="optional">CUSTOMIZE</span></div>
-        <div className="field-label">ВЫБЕРИ ОСНОВНОЙ ЖАНР</div>
-        <div className="genre-grid">{presets.map(p => <button key={p.name} className={'genre-card '+(genre===p.name?'selected':'')} onClick={() => {setGenre(p.name);setCreated(false)}}><span>{p.name}</span><small>{p.desc}</small><label>{p.tag}</label>{genre===p.name && <Check className="genre-check" size={16}/>}</button>)}</div>
-
-        <div className="settings-grid">
-          <div className="setting"><div className="field-label">ОБРАБОТКА ВОКАЛА</div><div className="select-wrap"><select value={vocal} onChange={e => {setVocal(e.target.value);setCreated(false)}}><option>Сохранить оригинал</option><option>AI vocal polish</option><option>Креативная обработка</option></select><ChevronDown size={16}/></div><small>Как AI будет работать с голосом</small></div>
-          <div className="setting"><div className="field-label">ТЕМП</div><div className="select-wrap"><select value={bpm} onChange={e => setBpm(e.target.value)}><option>AI определит автоматически</option><option>Медленный · 70–95 BPM</option><option>Средний · 96–125 BPM</option><option>Быстрый · 126–175 BPM</option></select><ChevronDown size={16}/></div><small>Темп будущего ремикса</small></div>
-        </div>
-        <div className="intensity"><div><span className="field-label">СТЕПЕНЬ ПРЕОБРАЖЕНИЯ</span><b>{intensity}%</b></div><input type="range" min="0" max="100" value={intensity} onChange={e => setIntensity(Number(e.target.value))}/><div className="range-labels"><span>БЛИЖЕ К ОРИГИНАЛУ</span><span>СМЕЛЫЙ РЕМИКС</span></div></div>
-
-        <button className="create-btn" disabled={!file || busy} onClick={createRemixes}>{busy ? <><span className="spinner"/> ГОТОВИМ СТУДИЮ...</> : <><WandSparkles size={18}/> СОЗДАТЬ 4 РЕМИКСА <span>→</span></>}</button>
-        {!file && <p className="hint">Сначала загрузи исходный вокал</p>}
-        {created && <div className="prototype-note"><Sparkles size={17}/> Интерфейс готов. Для реальной генерации ремиксов необходимо подключить AI audio backend — сейчас это демонстрационный режим.</div>}
-      </section>
-
-      <section className="results">
-        <div className="section-heading"><div><span className="number">03</span><div><h2>ТВОИ РЕМИКСЫ</h2><p>Четыре версии — четыре новых звучания</p></div></div><span className="optional">4 VERSIONS</span></div>
-        <div className="result-grid">{variants.map((v) => <article className={'result-card '+v.color} key={v.id}><div className="result-top"><span>VERSION 0{v.id}</span><span className="result-symbol"><Music2 size={17}/></span></div><div className="result-art"><AudioLines size={37}/><div className="art-ring"/></div><h3>{v.title}</h3><b>{v.style}</b><p>{v.detail}</p><div className="result-bottom"><span><Headphones size={14}/> {file ? 'SOURCE READY' : 'WAITING FOR SOURCE'}</span><button disabled={!created} title="Скачать после подключения AI"><Download size={16}/></button></div></article>)}</div>
-        <p className="export-note"><SlidersHorizontal size={15}/> Экспорт готовых треков: WAV + MP3 · Полная длина исходного вокала</p>
-      </section>
-      <footer><span>AI REMIX STUDIO © 2026</span><span>BUILT FOR SOUND WITHOUT LIMITS</span></footer>
-    </main>
-  )
+export default function App(){
+ const [store,setStore]=useState<Store>(read),[tab,setTab]=useState<'tasks'|'plan'|'stats'>('tasks'),[filter,setFilter]=useState<'all'|'active'|'done'>('all')
+ const [editing,setEditing]=useState<Task|null>(null),[modal,setModal]=useState(false),[settings,setSettings]=useState(false)
+ const [form,setForm]=useState({name:'',subject:'',pages:2,due:'',note:''})
+ const [deadlineDraft,setDeadlineDraft]=useState(store.deadline)
+ useEffect(()=>{localStorage.setItem(KEY,JSON.stringify(store))},[store])
+ useEffect(()=>{if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})},[])
+ const done=store.tasks.filter(t=>t.done),left=store.tasks.filter(t=>!t.done),pages=store.tasks.reduce((n,t)=>n+(Number(t.pages)||0),0),pct=store.tasks.length?Math.round(done.length/store.tasks.length*100):0
+ const subjects=useMemo(()=>{const map=new Map<string,{total:number,done:number}>();store.tasks.forEach(t=>{const key=t.subject.trim()||'Без предмета',v=map.get(key)||{total:0,done:0};v.total++;if(t.done)v.done++;map.set(key,v)});return [...map.entries()]},[store.tasks])
+ const filtered=store.tasks.filter(t=>filter==='all'||(filter==='done'?t.done:!t.done)).sort((a,b)=>Number(a.done)-Number(b.done))
+ const remainingDays=Math.max(1,dayDiff(store.deadline,iso(new Date()))+1)
+ const countdown=dayDiff(store.deadline,iso(new Date()))
+ const openNew=()=>{setEditing(null);setForm({name:'',subject:'',pages:2,due:'',note:''});setModal(true)}
+ const openEdit=(t:Task)=>{setEditing(t);setForm({name:t.name,subject:t.subject,pages:t.pages,due:t.due,note:t.note});setModal(true)}
+ const saveTask=()=>{if(!form.name.trim())return;const item:Task={...form,id:editing?.id||uid(),name:form.name.trim(),subject:form.subject.trim(),pages:Math.max(0,Number(form.pages)||0),due:form.due,note:form.note,done:editing?.done||false};setStore(s=>({...s,tasks:editing?s.tasks.map(t=>t.id===editing.id?item:t):[...s.tasks,item]}));setModal(false)}
+ const toggle=(id:string)=>setStore(s=>({...s,tasks:s.tasks.map(t=>t.id===id?{...t,done:!t.done}:t)}))
+ const remove=()=>{if(editing&&confirm('Удалить это задание?')){setStore(s=>({...s,tasks:s.tasks.filter(t=>t.id!==editing.id)}));setModal(false)}}
+ const exportData=()=>{const blob=new Blob([JSON.stringify(store,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='debt-zero-backup.json';a.click();URL.revokeObjectURL(url)}
+ const importData=(file?:File)=>{if(!file)return;const r=new FileReader();r.onload=()=>{try{const v=JSON.parse(String(r.result));if(!Array.isArray(v.tasks))throw Error();setStore({tasks:v.tasks,deadline:v.deadline||DEFAULT_DEADLINE});alert('Резервная копия восстановлена.')}catch{alert('Не удалось прочитать файл резервной копии.')}};r.readAsText(file)}
+ const plan=useMemo(()=>{const today=new Date();today.setHours(0,0,0,0);const n=Math.min(45,Math.max(1,dayDiff(store.deadline,iso(today))+1)),groups:Task[][]=Array.from({length:n},()=>[]);left.forEach((t,i)=>groups[Math.min(n-1,Math.floor(i*n/Math.max(1,left.length)))].push(t));return groups.map((tasks,i)=>{const d=new Date(today);d.setDate(d.getDate()+i);return {date:iso(d),tasks}})},[store.tasks,store.deadline])
+ return <div className="app-shell">
+  <header className="topbar"><a className="brand" href="#"><span className="brand-mark">DZ</span><span>DEBT<span className="muted"> ZERO</span></span></a><button className="icon-btn" onClick={()=>{setDeadlineDraft(store.deadline);setSettings(true)}} aria-label="Настройки"><Settings2 size={19}/></button></header>
+  <main>
+   <section className="hero panel"><div className="eyebrow"><i className="pulse"/> ЛИЧНЫЙ УЧЕБНЫЙ ШТАБ</div><div className="hero-row"><div><h1>Ноль долгов.<br/><span className="gradient">Один шаг за раз.</span></h1><p className="sub">Не думай обо всём сразу. Просто закрой следующий пункт.</p></div><div className="ring" style={{background:`conic-gradient(var(--violet) ${pct}%,#34303f 0)`}}><div><strong>{pct}%</strong><small>ГОТОВО</small></div></div></div><div className="progress-track"><div style={{width:pct+'%'}}/></div><div className="stats-row"><div><strong>{done.length}</strong><span>Выполнено</span></div><div><strong>{left.length}</strong><span>Осталось</span></div><div><strong>{pages}</strong><span>Страниц всего</span></div></div></section>
+   <section className="deadline panel"><div><span className="eyebrow">КРАЙНИЙ СРОК</span><strong>{fmt(store.deadline,{day:'numeric',month:'long',year:'numeric'})}</strong></div><div className="countdown">{countdown>0?`${countdown} дн.`:countdown===0?'Сегодня':`${Math.abs(countdown)} дн. прошло`}</div><button className="text-btn" onClick={()=>{setDeadlineDraft(store.deadline);setSettings(true)}}>Изменить ↗</button></section>
+   <nav className="tabs"><button className={tab==='tasks'?'tab active':'tab'} onClick={()=>setTab('tasks')}>Задания</button><button className={tab==='plan'?'tab active':'tab'} onClick={()=>setTab('plan')}>План</button><button className={tab==='stats'?'tab active':'tab'} onClick={()=>setTab('stats')}>Статистика</button></nav>
+   {tab==='tasks'&&<section><div className="section-head"><div><div className="eyebrow">ТВОЙ СПИСОК</div><h2>Задолженности</h2></div><button className="primary-btn" onClick={openNew}><Plus size={15}/> Добавить</button></div><div className="filters">{(['all','active','done'] as const).map((v)=><button key={v} className={filter===v?'filter active':'filter'} onClick={()=>setFilter(v)}>{v==='all'?'Все':v==='active'?'Осталось':'Готово'}</button>)}</div>
+    {filtered.length>0?<div className="task-list">{filtered.map(t=><article className={t.done?'task-card completed':'task-card'} key={t.id}><button className={t.done?'check checked':'check'} onClick={()=>toggle(t.id)} aria-label="Отметить выполнение">{t.done?<Check size={14}/>:null}</button><button className="task-main" onClick={()=>openEdit(t)}><span className="task-name">{t.name}</span><span className="task-meta">{t.subject||'Без предмета'} · {t.due?'до '+fmt(t.due):'без срока'}{t.note?' · '+t.note:''}</span></button><span className="pages-pill">{t.pages} стр.</span><button className="more-btn" onClick={()=>openEdit(t)} aria-label="Изменить">···</button></article>)}</div>:<div className="empty panel"><Sparkles size={25}/><h3>{store.tasks.length?'Здесь пока нет заданий':'Пока здесь пусто'}</h3><p>Добавь первый конспект — и преврати большую задачу в маленький следующий шаг.</p><button className="primary-btn" onClick={openNew}>Добавить задание</button></div>}
+   </section>}
+   {tab==='plan'&&<section><div className="section-head"><div><div className="eyebrow">БЕЗ ПЕРЕГРУЗКИ</div><h2>План по дням</h2></div><span className="soft-chip">{left.length} осталось</span></div><p className="sub plan-intro">Распределение оставшихся заданий до дедлайна. Это ориентир — меняй его под свои силы.</p>{left.length? <div className="plan-list">{plan.map((p,i)=><div className={i===0?'plan-day today':'plan-day'} key={p.date}><div className="plan-top"><span className="plan-date">{i===0?'Сегодня · ':''}{fmt(p.date,{weekday:'short',day:'numeric',month:'long'})}</span><span className="plan-count">{p.tasks.length?p.tasks.length+' задан.':'Свободный день'}</span></div>{p.tasks.length>0&&<ul className="plan-items">{p.tasks.map(t=><li key={t.id}>{t.name} · {t.pages} стр.</li>)}</ul>}</div>)}</div>:<div className="empty panel"><CircleCheck size={25}/><h3>Все задания закрыты</h3><p>Проверь, что преподаватели приняли все конспекты.</p></div>}</section>}
+   {tab==='stats'&&<section><div className="section-head"><div><div className="eyebrow">ТВОЙ ПРОГРЕСС</div><h2>Статистика</h2></div><Activity size={20} color="#aa91f4"/></div><div className="stats-grid"><div className="metric panel"><span>Закрыто</span><strong>{done.length}</strong><small>заданий</small></div><div className="metric panel"><span>В работе</span><strong>{left.length}</strong><small>заданий</small></div><div className="metric panel"><span>Объём</span><strong>{pages}</strong><small>страниц</small></div><div className="metric panel"><span>Предметы</span><strong>{subjects.length}</strong><small>разных предметов</small></div></div><div className="panel subject-panel"><div className="eyebrow">ПО ПРЕДМЕТАМ</div>{subjects.length?subjects.map(([name,v])=><div className="subject-row" key={name}><div className="subject-line"><span>{name}</span><span>{v.done}/{v.total}</span></div><div className="mini-track"><i style={{width:(v.done/v.total*100)+'%'}}/></div></div>):<p className="sub">Добавь задания, чтобы увидеть статистику по предметам.</p>}</div><div className="panel backup-panel"><h3>Резервная копия</h3><p className="sub">Сохрани список заданий, чтобы перенести его на другое устройство.</p><div className="button-row"><button className="secondary-btn" onClick={exportData}><Download size={14}/> Экспортировать</button><label className="secondary-btn file-label"><FileUp size={14}/> Импортировать<input type="file" accept="application/json" onChange={e=>importData(e.target.files?.[0])}/></label></div></div></section>}
+  </main><footer>DEBT ZERO <span>·</span> ТВОЙ ТЕМП — ТВОИ ПРАВИЛА</footer>
+  {modal&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setModal(false)}}><section className="modal"><div className="dialog-head"><div><div className="eyebrow">НОВАЯ ЗАДАЧА</div><h2>{editing?'Изменить задание':'Добавить задание'}</h2></div><button className="icon-btn" onClick={()=>setModal(false)}><X size={18}/></button></div><label>Название конспекта или задания<input autoFocus maxLength={100} value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="Например, Лекция № 4"/></label><label>Предмет<input maxLength={60} value={form.subject} onChange={e=>setForm({...form,subject:e.target.value})} placeholder="Например, История"/></label><div className="form-grid"><label>Страниц<input type="number" min="0" max="500" value={form.pages} onChange={e=>setForm({...form,pages:Number(e.target.value)})}/></label><label>Срок<input type="date" value={form.due} onChange={e=>setForm({...form,due:e.target.value})}/></label></div><label>Заметка<textarea rows={2} maxLength={300} value={form.note} onChange={e=>setForm({...form,note:e.target.value})} placeholder="Что важно не забыть?"/></label><div className="dialog-actions">{editing&&<button className="danger-btn" onClick={remove}><Trash2 size={14}/> Удалить</button>}<span/><button className="secondary-btn" onClick={()=>setModal(false)}>Отмена</button><button className="primary-btn" onClick={saveTask}>Сохранить</button></div></section></div>}
+  {settings&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setSettings(false)}}><section className="modal small-modal"><div className="dialog-head"><div><div className="eyebrow">ПЕРСОНАЛЬНЫЕ НАСТРОЙКИ</div><h2>Настройки</h2></div><button className="icon-btn" onClick={()=>setSettings(false)}><X size={18}/></button></div><label>Дата дедлайна<input type="date" value={deadlineDraft} onChange={e=>setDeadlineDraft(e.target.value)}/></label><p className="sub">Данные сохраняются только в этом браузере на этом устройстве. Не очищай данные Safari, пока не сделаешь резервную копию.</p><div className="dialog-actions"><span/><button className="primary-btn" onClick={()=>{setStore(s=>({...s,deadline:deadlineDraft||DEFAULT_DEADLINE}));setSettings(false)}}>Сохранить</button></div></section></div>}
+ </div>
 }
